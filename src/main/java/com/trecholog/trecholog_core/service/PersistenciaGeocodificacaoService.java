@@ -33,6 +33,7 @@ public class PersistenciaGeocodificacaoService {
     private final RotaRepository rotaRepository;
     private final DestinoFisicoRepository destinoFisicoRepository;
     private final EncomendaRepository encomendaRepository;
+    private final PersistenciaOtimizacaoService persistenciaOtimizacaoService;
 
     @Transactional(readOnly = true)
     public List<DestinoGeocodificacaoSnapshot> preparar(UUID rotaId, UUID usuarioId) {
@@ -65,7 +66,8 @@ public class PersistenciaGeocodificacaoService {
 
     @Transactional
     public GeocodificacaoDestinoResponse persistir(UUID usuarioId, DestinoGeocodificacaoSnapshot snapshot, ResultadoGeocodificacao resultado) {
-        validarRota(rotaRepository.buscarParaGeocodificacao(snapshot.rotaId(), usuarioId).orElseThrow(this::rotaNaoEncontrada));
+        Rota rota = rotaRepository.buscarParaGeocodificacao(snapshot.rotaId(), usuarioId).orElseThrow(this::rotaNaoEncontrada);
+        validarRota(rota);
         DestinoFisico destino = destinoFisicoRepository.findById(snapshot.id()).orElseThrow(this::rotaNaoEncontrada);
 
         if (!destino.getRotaId().equals(snapshot.rotaId()) || destino.getVersao() != snapshot.versao()
@@ -82,6 +84,11 @@ public class PersistenciaGeocodificacaoService {
             return GeocodificacaoMapper.paraResponse(destino);
         }
 
+        if (!Objects.equals(atual.coordenada(), resultado.coordenada())) {
+            persistenciaOtimizacaoService.invalidar(rota);
+            destino.setOrdemOtimizada(null);
+            destino.setTempoEstimadoSegundos(null);
+        }
         destino.setLatitude(resultado.coordenada() == null ? null : resultado.coordenada().latitude());
         destino.setLongitude(resultado.coordenada() == null ? null : resultado.coordenada().longitude());
         destino.setStatusGeocodificacao(resultado.status());

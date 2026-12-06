@@ -16,12 +16,14 @@ public class SegurancaConfig {
                 .csrf(csrf -> csrf.ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults()
                         .matcher(HttpMethod.POST, "/api/rotas/importar"),
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/agrupar"),
-                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/geocodificar")))
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/geocodificar"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/otimizar")))
                 .authorizeHttpRequests(autorizacao -> autorizacao
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rotas/importar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/agrupar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/geocodificar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/otimizar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/rotas/{id}/destinos").permitAll()
                         .anyRequest().denyAll())
                 .build();

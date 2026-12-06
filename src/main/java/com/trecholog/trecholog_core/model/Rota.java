@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -46,6 +47,25 @@ public class Rota {
     private Double distanciaEstimada;
 
     private Double duracaoEstimada;
+
+    private Double distanciaOriginalEstimada;
+
+    private Double duracaoOriginalEstimada;
+
+    private Instant dataOtimizacao;
+
+    @Column(columnDefinition = "text")
+    private String provedorOtimizacao;
+
+    private String perfilOtimizacao;
+
+    @Column(nullable = false)
+    private boolean limiteIteracoesAtingido;
+
+    @Version
+    @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
+    private long versao;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
