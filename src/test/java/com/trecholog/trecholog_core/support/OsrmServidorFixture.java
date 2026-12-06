@@ -28,13 +28,20 @@ public final class OsrmServidorFixture implements AutoCloseable {
         try {
             servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             servidor.setExecutor(executor);
-            servidor.createContext("/table/v1/", exchange -> {
-                requisicoes.add(new Requisicao(exchange.getRequestURI(), exchange.getRequestHeaders().getFirst("User-Agent")));
+            servidor.createContext("/", exchange -> {
+                String path = exchange.getRequestURI().getPath();
+                if (!path.startsWith("/table/v1/") && !path.startsWith("/route/v1/")) {
+                    exchange.sendResponseHeaders(501, -1);
+                    exchange.close();
+                    return;
+                }
+                requisicoes.add(new Requisicao(exchange.getRequestURI(), exchange.getRequestHeaders().getFirst("User-Agent"), System.nanoTime()));
                 try {
                     if (atrasoMillis > 0) {
                         Thread.sleep(atrasoMillis);
                     }
-                    String resposta = corpo == null ? matriz(exchange.getRequestURI()) : corpo;
+                    String resposta = corpo == null
+                            ? (path.startsWith("/route/") ? trajeto(exchange.getRequestURI()) : matriz(exchange.getRequestURI())) : corpo;
                     byte[] bytes = resposta.getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     if (retryAfter != null) {
@@ -49,10 +56,6 @@ public final class OsrmServidorFixture implements AutoCloseable {
                 } finally {
                     exchange.close();
                 }
-            });
-            servidor.createContext("/", exchange -> {
-                exchange.sendResponseHeaders(501, -1);
-                exchange.close();
             });
             servidor.start();
         } catch (IOException exception) {
@@ -80,6 +83,29 @@ public final class OsrmServidorFixture implements AutoCloseable {
         }
         String matriz = "[" + String.join(",", linhas) + "]";
         return "{\"code\":\"Ok\",\"durations\":" + matriz + ",\"distances\":" + matriz + "}";
+    }
+
+    private String trajeto(URI uri) {
+        String path = uri.getPath();
+        var pontos = Arrays.stream(path.substring(path.lastIndexOf('/') + 1).split(";"))
+                .map(ponto -> Arrays.stream(ponto.split(",")).map(Double::valueOf).toList()).toList();
+        List<String> geometria = new ArrayList<>();
+        List<String> trechos = new ArrayList<>();
+        double total = 0;
+        geometria.add(pontos.getFirst().toString());
+        for (int indice = 1; indice < pontos.size(); indice++) {
+            var anterior = pontos.get(indice - 1);
+            var atual = pontos.get(indice);
+            double custo = Math.abs(anterior.getFirst() - atual.getFirst()) * 1000;
+            total += custo;
+            trechos.add("{\"distance\":" + custo + ",\"duration\":" + custo + "}");
+            geometria.add(List.of((anterior.getFirst() + atual.getFirst()) / 2,
+                    (anterior.get(1) + atual.get(1)) / 2 + 0.00005).toString());
+            geometria.add(atual.toString());
+        }
+        return "{\"code\":\"Ok\",\"routes\":[{\"distance\":" + total + ",\"duration\":" + total
+                + ",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[" + String.join(",", geometria)
+                + "]},\"legs\":[" + String.join(",", trechos) + "]}]}";
     }
 
     public URI url() {
@@ -117,6 +143,6 @@ public final class OsrmServidorFixture implements AutoCloseable {
         executor.shutdownNow();
     }
 
-    public record Requisicao(URI uri, String userAgent) {
+    public record Requisicao(URI uri, String userAgent, long instanteNanos) {
     }
 }

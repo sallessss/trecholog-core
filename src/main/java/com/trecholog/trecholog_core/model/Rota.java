@@ -59,6 +59,9 @@ public class Rota {
 
     private String perfilOtimizacao;
 
+    @Column(columnDefinition = "text")
+    private String trajetoRoteado;
+
     @Column(nullable = false)
     private boolean limiteIteracoesAtingido;
 

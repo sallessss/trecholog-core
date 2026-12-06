@@ -29,6 +29,10 @@ public interface RotaRepository extends JpaRepository<Rota, UUID> {
     @Query("select r from Rota r where r.id = :id and r.usuarioId = :usuarioId")
     Optional<Rota> buscarParaOtimizacao(@Param("id") UUID id, @Param("usuarioId") UUID usuarioId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Rota r where r.id = :id and r.usuarioId = :usuarioId")
+    Optional<Rota> buscarParaExecucao(@Param("id") UUID id, @Param("usuarioId") UUID usuarioId);
+
     @Query("""
             select count(r) > 0 from Rota r
             where r.usuarioId = :usuarioId

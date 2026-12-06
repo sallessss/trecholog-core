@@ -146,6 +146,6 @@ class OsrmTableServiceTests {
                 Duration.ofMillis(500), timeout, Duration.ZERO, limite, 300, 100);
         var factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(timeout);
-        return new OsrmTableService(RestClient.builder().requestFactory(factory).build(), properties);
+        return new OsrmTableService(new OsrmClient(RestClient.builder().requestFactory(factory).build(), properties), properties);
     }
 }

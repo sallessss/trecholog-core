@@ -59,6 +59,7 @@ public class PersistenciaOtimizacaoService {
         rota.setDuracaoOriginalEstimada(resultado.duracaoOriginalSegundos());
         rota.setDistanciaOriginalEstimada(resultado.distanciaOriginalMetros());
         rota.setDataOtimizacao(Instant.now());
+        rota.setTrajetoRoteado(null);
         rota.setProvedorOtimizacao(provedor);
         rota.setPerfilOtimizacao(perfil);
         rota.setLimiteIteracoesAtingido(resultado.limiteIteracoesAtingido());
@@ -90,6 +91,7 @@ public class PersistenciaOtimizacaoService {
         rota.setDistanciaOriginalEstimada(null);
         rota.setDuracaoOriginalEstimada(null);
         rota.setDataOtimizacao(null);
+        rota.setTrajetoRoteado(null);
         rota.setProvedorOtimizacao(null);
         rota.setPerfilOtimizacao(null);
         rota.setLimiteIteracoesAtingido(false);

@@ -17,7 +17,10 @@ public class SegurancaConfig {
                         .matcher(HttpMethod.POST, "/api/rotas/importar"),
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/agrupar"),
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/geocodificar"),
-                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/otimizar")))
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/otimizar"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/iniciar"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.PATCH, "/api/paradas/{id}/concluir"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.PATCH, "/api/paradas/{id}/nao-realizada")))
                 .authorizeHttpRequests(autorizacao -> autorizacao
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rotas/importar").permitAll()
@@ -25,6 +28,9 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/geocodificar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/otimizar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/rotas/{id}/destinos").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/rotas/{id}/otimizada", "/api/rotas/{id}/progresso").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/iniciar").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/paradas/{id}/concluir", "/api/paradas/{id}/nao-realizada").permitAll()
                         .anyRequest().denyAll())
                 .build();
     }
