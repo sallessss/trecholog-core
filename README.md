@@ -32,6 +32,27 @@ java -jar target/trecholog-core-0.0.1-SNAPSHOT.jar
 
 O comando verify também executa os testes e requer o banco de testes descrito abaixo.
 
+## Execução com Docker
+
+Com o Docker Desktop iniciado e usando containers Linux, execute na raiz do projeto:
+
+~~~shell
+docker compose up --build -d --wait
+~~~
+
+O Dockerfile compila com Java 21 e o Maven Wrapper do projeto. A imagem final executa como usuário sem privilégios. O Compose inicia PostgreSQL 18, aguarda o banco ficar disponível e inicia a aplicação; o Flyway aplica as migrations automaticamente. Não é necessário instalar Java, Maven ou PostgreSQL no computador para essa opção.
+
+A API fica em http://localhost:8080 e o Swagger em http://localhost:8080/swagger-ui/index.html. O banco fica acessível apenas na rede interna do Compose e possui um volume persistente. Essa execução cria um banco separado do PostgreSQL instalado no computador. Pare a aplicação no IntelliJ antes de usar a mesma porta, ou altere APP_PORT.
+
+Os valores padrão são destinados ao desenvolvimento local. Para personalizar porta, credenciais ou integrações, copie `.env.example` para `.env`, edite os valores e execute o comando acima novamente. O Compose lê esse arquivo; ele permanece ignorado pelo Git. Alterar as credenciais no arquivo não altera usuários de um banco já inicializado. OSRM e Nominatim permanecem desabilitados até serem configurados; não são instalados pelo Compose.
+
+~~~shell
+docker compose logs -f app
+docker compose down
+~~~
+
+O comando down para os serviços e preserva os dados. Não acrescente `--volumes` se quiser manter as rotas e contas cadastradas. Após mudar código, execute novamente up com --build. A compilação da imagem não executa a suíte de testes, que continua sendo executada separadamente com Maven verify e um banco de testes.
+
 ## Documentação e uso da API
 
 A documentação interativa está em [Swagger UI](http://localhost:8080/swagger-ui/index.html). Ela é gerada pelo Springdoc a partir do código e inclui contratos, validações, autenticação e respostas de erro. SWAGGER_ENABLED=false desabilita o Swagger UI e o endpoint OpenAPI.
