@@ -14,10 +14,13 @@ public class SegurancaConfig {
     SecurityFilterChain filtroSeguranca(HttpSecurity http) throws Exception {
         return http
                 .csrf(csrf -> csrf.ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults()
-                        .matcher(HttpMethod.POST, "/api/rotas/importar")))
+                        .matcher(HttpMethod.POST, "/api/rotas/importar"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/rotas/{id}/agrupar")))
                 .authorizeHttpRequests(autorizacao -> autorizacao
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rotas/importar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/rotas/{id}/agrupar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/rotas/{id}/destinos").permitAll()
                         .anyRequest().denyAll())
                 .build();
     }

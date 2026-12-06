@@ -71,4 +71,10 @@ public class DestinoFisico {
 
     @Column(columnDefinition = "text")
     private String motivoNaoRealizacao;
+
+    @Column(nullable = false)
+    private boolean necessitaRevisao;
+
+    @Column(columnDefinition = "text")
+    private String motivoRevisao;
 }
