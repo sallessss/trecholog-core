@@ -1,6 +1,7 @@
 package com.trecholog.trecholog_core.model;
 
 import com.trecholog.trecholog_core.enums.StatusDestinoFisico;
+import com.trecholog.trecholog_core.enums.StatusGeocodificacao;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Column;
@@ -9,12 +10,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.UUID;
+import java.time.Instant;
 
 @Entity
 @Table(name = "destinos_fisicos")
@@ -77,4 +80,24 @@ public class DestinoFisico {
 
     @Column(columnDefinition = "text")
     private String motivoRevisao;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private StatusGeocodificacao statusGeocodificacao = StatusGeocodificacao.PENDENTE;
+
+    @Column(columnDefinition = "text")
+    private String erroGeocodificacao;
+
+    private Instant dataGeocodificacao;
+
+    @Column(columnDefinition = "text")
+    private String provedorGeocodificacao;
+
+    @Column(length = 64)
+    private String chaveGeocodificacao;
+
+    @Version
+    @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
+    private long versao;
 }

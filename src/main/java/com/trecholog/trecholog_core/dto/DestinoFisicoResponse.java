@@ -8,5 +8,6 @@ public record DestinoFisicoResponse(UUID id, String enderecoNormalizado, String 
                                     String complemento, String bairro, String cidade, String estado, String cep,
                                     Double latitude, Double longitude, Integer ordemOriginal,
                                     StatusDestinoFisico status, boolean necessitaRevisao, String motivoRevisao,
-                                    int quantidadeEncomendas, List<EncomendaDestinoResponse> encomendas) {
+                                    int quantidadeEncomendas, List<EncomendaDestinoResponse> encomendas,
+                                    GeocodificacaoDestinoResponse geocodificacao) {
 }

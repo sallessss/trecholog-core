@@ -2,8 +2,8 @@ package com.trecholog.trecholog_core.service;
 
 import com.trecholog.trecholog_core.dto.AgrupamentoDestinoResponse;
 import com.trecholog.trecholog_core.dto.DestinoFisicoResponse;
-import com.trecholog.trecholog_core.dto.EncomendaDestinoResponse;
 import com.trecholog.trecholog_core.dto.GrupoDestino;
+import com.trecholog.trecholog_core.mapper.DestinoFisicoMapper;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.exception.AgrupamentoException;
 import com.trecholog.trecholog_core.model.DestinoFisico;
@@ -136,25 +136,11 @@ public class AgrupamentoDestinoService {
         List<DestinoFisicoResponse> respostas = destinos.stream()
                 .sorted(Comparator.comparing(DestinoFisico::getOrdemOriginal, Comparator.nullsLast(Integer::compareTo))
                         .thenComparing(destino -> destino.getId().toString()))
-                .map(destino -> respostaDestino(destino, porDestino.getOrDefault(destino.getId(), List.of()))).toList();
+                .map(destino -> DestinoFisicoMapper.paraResponse(destino, porDestino.getOrDefault(destino.getId(), List.of()))).toList();
         int semDestino = (int) encomendas.stream().filter(encomenda -> encomenda.getDestinoFisicoId() == null).count();
 
         return new AgrupamentoDestinoResponse(rotaId, encomendas.size(), respostas.size(), semDestino,
                 respostas.stream().filter(DestinoFisicoResponse::necessitaRevisao).count(), respostas);
-    }
-
-    private DestinoFisicoResponse respostaDestino(DestinoFisico destino, List<Encomenda> encomendas) {
-        List<EncomendaDestinoResponse> originais = encomendas.stream()
-                .sorted(Comparator.comparing(Encomenda::getCodigoRastreamento))
-                .map(encomenda -> new EncomendaDestinoResponse(encomenda.getId(), encomenda.getCodigoRastreamento(),
-                        encomenda.getSequenceOriginal(), encomenda.getStopOriginal(), encomenda.getEnderecoOriginal(),
-                        encomenda.getBairroOriginal(), encomenda.getCidadeOriginal(), encomenda.getEstadoOriginal(),
-                        encomenda.getCepOriginal(), encomenda.getLatitudeOriginal(), encomenda.getLongitudeOriginal())).toList();
-
-        return new DestinoFisicoResponse(destino.getId(), destino.getEnderecoNormalizado(), destino.getLogradouro(),
-                destino.getNumero(), destino.getComplemento(), destino.getBairro(), destino.getCidade(), destino.getEstado(),
-                destino.getCep(), destino.getLatitude(), destino.getLongitude(), destino.getOrdemOriginal(),
-                destino.getStatus(), destino.isNecessitaRevisao(), destino.getMotivoRevisao(), originais.size(), originais);
     }
 
     private AgrupamentoException rotaNaoEncontrada() {
