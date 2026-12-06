@@ -1,12 +1,12 @@
 package com.trecholog.trecholog_core.service;
 
 import com.trecholog.trecholog_core.config.NominatimProperties;
-import com.trecholog.trecholog_core.dto.ConsultaGeocodificacao;
+import com.trecholog.trecholog_core.dto.geocoding.ConsultaGeocodificacao;
 import com.trecholog.trecholog_core.util.ChaveGeocodificacaoUtil;
-import com.trecholog.trecholog_core.dto.DestinoGeocodificacaoSnapshot;
-import com.trecholog.trecholog_core.dto.GeocodificacaoDestinoResponse;
-import com.trecholog.trecholog_core.dto.GeocodificacaoRotaResponse;
-import com.trecholog.trecholog_core.dto.ResultadoGeocodificacao;
+import com.trecholog.trecholog_core.dto.geocoding.DestinoGeocodificacaoSnapshot;
+import com.trecholog.trecholog_core.dto.geocoding.GeocodificacaoDestinoResponse;
+import com.trecholog.trecholog_core.dto.geocoding.GeocodificacaoRotaResponse;
+import com.trecholog.trecholog_core.dto.geocoding.ResultadoGeocodificacao;
 import com.trecholog.trecholog_core.enums.StatusGeocodificacao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

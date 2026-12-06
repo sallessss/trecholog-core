@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.EnderecoNormalizado;
+import com.trecholog.trecholog_core.dto.destination.EnderecoNormalizado;
 import com.trecholog.trecholog_core.model.Encomenda;
 import org.springframework.stereotype.Service;
 

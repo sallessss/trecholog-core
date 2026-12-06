@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.mapper;
 
-import com.trecholog.trecholog_core.dto.TrajetoRotaResponse;
+import com.trecholog.trecholog_core.dto.routing.TrajetoRotaResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;

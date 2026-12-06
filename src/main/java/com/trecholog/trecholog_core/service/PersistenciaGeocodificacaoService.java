@@ -1,8 +1,8 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.DestinoGeocodificacaoSnapshot;
-import com.trecholog.trecholog_core.dto.GeocodificacaoDestinoResponse;
-import com.trecholog.trecholog_core.dto.ResultadoGeocodificacao;
+import com.trecholog.trecholog_core.dto.geocoding.DestinoGeocodificacaoSnapshot;
+import com.trecholog.trecholog_core.dto.geocoding.GeocodificacaoDestinoResponse;
+import com.trecholog.trecholog_core.dto.geocoding.ResultadoGeocodificacao;
 import com.trecholog.trecholog_core.enums.StatusGeocodificacao;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.exception.GeocodificacaoException;

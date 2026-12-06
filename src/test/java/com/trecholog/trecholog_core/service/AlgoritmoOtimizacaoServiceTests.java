@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.DestinoOtimizacaoSnapshot;
+import com.trecholog.trecholog_core.dto.optimization.DestinoOtimizacaoSnapshot;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;
 import com.trecholog.trecholog_core.model.MatrizDeslocamento;
 import org.junit.jupiter.api.Test;

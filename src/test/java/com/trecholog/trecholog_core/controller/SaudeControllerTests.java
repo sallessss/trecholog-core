@@ -1,6 +1,8 @@
 package com.trecholog.trecholog_core.controller;
 
 import com.trecholog.trecholog_core.config.SegurancaConfig;
+import com.trecholog.trecholog_core.security.UsuarioDetailsService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -20,6 +22,9 @@ class SaudeControllerTests {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    private UsuarioDetailsService usuarioDetailsService;
+
     @Test
     void deveConsultarSaudeSemAutenticacao() throws Exception {
         mockMvc.perform(get("/api/health"))
@@ -31,7 +36,7 @@ class SaudeControllerTests {
     @Test
     void deveBloquearOutrosCaminhos() throws Exception {
         mockMvc.perform(get("/api/rotas"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

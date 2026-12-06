@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.ImportacaoRotaResponse;
+import com.trecholog.trecholog_core.dto.importing.ImportacaoRotaResponse;
 import com.trecholog.trecholog_core.exception.ImportacaoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

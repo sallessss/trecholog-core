@@ -1,8 +1,8 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.AgrupamentoDestinoResponse;
-import com.trecholog.trecholog_core.dto.DestinoFisicoResponse;
-import com.trecholog.trecholog_core.dto.GrupoDestino;
+import com.trecholog.trecholog_core.dto.destination.AgrupamentoDestinoResponse;
+import com.trecholog.trecholog_core.dto.destination.DestinoFisicoResponse;
+import com.trecholog.trecholog_core.dto.destination.GrupoDestino;
 import com.trecholog.trecholog_core.mapper.DestinoFisicoMapper;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.exception.AgrupamentoException;

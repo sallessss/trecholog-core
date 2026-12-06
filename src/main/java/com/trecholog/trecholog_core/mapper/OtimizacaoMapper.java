@@ -1,7 +1,7 @@
 package com.trecholog.trecholog_core.mapper;
 
-import com.trecholog.trecholog_core.dto.OtimizacaoRotaResponse;
-import com.trecholog.trecholog_core.dto.ParadaOtimizadaResponse;
+import com.trecholog.trecholog_core.dto.optimization.OtimizacaoRotaResponse;
+import com.trecholog.trecholog_core.dto.optimization.ParadaOtimizadaResponse;
 import com.trecholog.trecholog_core.model.DestinoFisico;
 import com.trecholog.trecholog_core.model.Rota;
 

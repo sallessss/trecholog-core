@@ -1,7 +1,7 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.DestinoOtimizacaoSnapshot;
-import com.trecholog.trecholog_core.dto.ResultadoOtimizacao;
+import com.trecholog.trecholog_core.dto.optimization.DestinoOtimizacaoSnapshot;
+import com.trecholog.trecholog_core.dto.optimization.ResultadoOtimizacao;
 import com.trecholog.trecholog_core.model.MatrizDeslocamento;
 import org.springframework.stereotype.Service;
 

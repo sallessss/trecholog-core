@@ -1,8 +1,8 @@
 package com.trecholog.trecholog_core.mapper;
 
-import com.trecholog.trecholog_core.dto.ParadaExecucaoResponse;
-import com.trecholog.trecholog_core.dto.RotaOtimizadaResponse;
-import com.trecholog.trecholog_core.dto.TrajetoRotaResponse;
+import com.trecholog.trecholog_core.dto.execution.ParadaExecucaoResponse;
+import com.trecholog.trecholog_core.dto.routing.RotaOtimizadaResponse;
+import com.trecholog.trecholog_core.dto.routing.TrajetoRotaResponse;
 import com.trecholog.trecholog_core.model.Rota;
 import java.util.List;
 

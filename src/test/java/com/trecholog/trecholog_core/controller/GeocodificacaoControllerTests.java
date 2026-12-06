@@ -17,6 +17,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.context.WebApplicationContext;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.como;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.mockMvcAutenticado;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -63,6 +66,9 @@ class GeocodificacaoControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private WebApplicationContext context;
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
@@ -87,6 +93,7 @@ class GeocodificacaoControllerTests {
         usuario.setEmail(UUID.randomUUID() + "@example.com");
         usuario.setSenha("hash-apenas-para-teste");
         usuarioId = usuarioRepository.saveAndFlush(usuario).getId();
+        mockMvc = mockMvcAutenticado(context, usuarioId);
         doAnswer(invocation -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             return invocation.callRealMethod();
@@ -134,7 +141,7 @@ class GeocodificacaoControllerTests {
         var encomenda = encomendaRepository.findAllByRotaId(rota.getId()).getFirst();
         assertThat(encomenda.getLatitudeOriginal()).isEqualTo("-");
         assertThat(encomenda.getEnderecoOriginal()).isEqualTo("Rua X, 120");
-        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).param("usuarioId", usuarioId.toString()))
+        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).with(como(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.destinos[0].geocodificacao.status").value("GEOCODIFICADO"));
     }
@@ -257,7 +264,7 @@ class GeocodificacaoControllerTests {
         Rota rota = criarRota();
         solicitar(rota).andExpect(status().isConflict());
         mockMvc.perform(post("/api/rotas/{id}/geocodificar", rota.getId()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"usuarioId\":\"" + UUID.randomUUID() + "\"}"))
+                        .with(como(UUID.randomUUID())))
                 .andExpect(status().isNotFound());
         rota.setStatus(StatusRota.EM_ANDAMENTO);
         rotaRepository.saveAndFlush(rota);
@@ -266,16 +273,12 @@ class GeocodificacaoControllerTests {
     }
 
     @Test
-    void deveTratarEntradaInvalidaEFormatoHttpIncorreto() throws Exception {
-        Rota rota = criarRota();
-        mockMvc.perform(post("/api/rotas/{id}/geocodificar", rota.getId()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+    void deveValidarIdEAceitarComandoSemCorpo() throws Exception {
+        mockMvc.perform(post("/api/rotas/{id}/geocodificar", "invalido"))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/rotas/{id}/geocodificar", "invalido").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"usuarioId\":\"" + usuarioId + "\"}"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/rotas/{id}/geocodificar", rota.getId()).contentType(MediaType.TEXT_PLAIN).content("{}"))
-                .andExpect(status().isUnsupportedMediaType())
-                .andExpect(jsonPath("$.mensagem").value("Envie a solicitação de geocodificação em JSON com o campo 'usuarioId'."));
+        Rota rota = criarAgrupada("Rua X, 120");
+        mockMvc.perform(post("/api/rotas/{id}/geocodificar", rota.getId()))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -335,8 +338,7 @@ class GeocodificacaoControllerTests {
     }
 
     private org.springframework.test.web.servlet.ResultActions solicitar(Rota rota) throws Exception {
-        return mockMvc.perform(post("/api/rotas/{id}/geocodificar", rota.getId()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"usuarioId\":\"" + usuarioId + "\"}"));
+        return mockMvc.perform(post("/api/rotas/{id}/geocodificar", rota.getId()));
     }
 
     private DestinoFisico destino(Rota rota) {

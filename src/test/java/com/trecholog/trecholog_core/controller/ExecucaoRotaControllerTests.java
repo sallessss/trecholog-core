@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.controller;
 
-import com.trecholog.trecholog_core.dto.OtimizacaoRotaRequest;
+import com.trecholog.trecholog_core.dto.optimization.OtimizacaoRotaRequest;
 import com.trecholog.trecholog_core.enums.StatusDestinoFisico;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.model.DestinoFisico;
@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.context.WebApplicationContext;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.como;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.mockMvcAutenticado;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -80,6 +83,9 @@ class ExecucaoRotaControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private WebApplicationContext context;
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
@@ -110,6 +116,7 @@ class ExecucaoRotaControllerTests {
         usuario.setEmail(UUID.randomUUID() + "@example.com");
         usuario.setSenha("hash-apenas-para-teste");
         usuarioId = usuarioRepository.saveAndFlush(usuario).getId();
+        mockMvc = mockMvcAutenticado(context, usuarioId);
         doAnswer(invocation -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             var resultado = invocation.callRealMethod();
@@ -219,7 +226,7 @@ class ExecucaoRotaControllerTests {
         otimizada(rotaId, usuarioId).andExpect(status().isOk());
         assertThat(rotaRepository.findById(rotaId).orElseThrow().getTrajetoRoteado()).isNotNull();
 
-        otimizacaoRotaService.otimizar(rotaId, new OtimizacaoRotaRequest(usuarioId, -23.5, -46.1));
+        otimizacaoRotaService.otimizar(rotaId, usuarioId, new OtimizacaoRotaRequest( -23.5, -46.1));
         assertThat(rotaRepository.findById(rotaId).orElseThrow().getTrajetoRoteado()).isNull();
         long antes = chamadasRoute();
         otimizada(rotaId, usuarioId).andExpect(status().isOk());
@@ -229,7 +236,7 @@ class ExecucaoRotaControllerTests {
     @Test
     void deveRejeitarTrajetoCalculadoSobreSequenciaAlteradaDuranteChamada() throws Exception {
         UUID rotaId = criarRota(2, true);
-        aposConsulta = () -> otimizacaoRotaService.otimizar(rotaId, new OtimizacaoRotaRequest(usuarioId, -23.5, -46.1));
+        aposConsulta = () -> otimizacaoRotaService.otimizar(rotaId, usuarioId, new OtimizacaoRotaRequest( -23.5, -46.1));
 
         otimizada(rotaId, usuarioId).andExpect(status().isConflict());
         assertThat(rotaRepository.findById(rotaId).orElseThrow().getTrajetoRoteado()).isNull();
@@ -285,7 +292,7 @@ class ExecucaoRotaControllerTests {
     @Test
     void deveConsultarProgressoAntesDeAgruparSemConsiderarRotaConcluida() throws Exception {
         UUID rotaId = criarRotaSemAgrupar(2);
-        mockMvc.perform(get("/api/rotas/{id}/progresso", rotaId).param("usuarioId", usuarioId.toString()))
+        mockMvc.perform(get("/api/rotas/{id}/progresso", rotaId).with(como(usuarioId)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDENTE"))
                 .andExpect(jsonPath("$.quantidadeParadas").value(0)).andExpect(jsonPath("$.percentualResolvido").value(0.0))
                 .andExpect(jsonPath("$.encomendasPendentes").value(3));
@@ -302,7 +309,7 @@ class ExecucaoRotaControllerTests {
         iniciar(rotaId, outro).andExpect(status().isNotFound());
         concluir(parada, outro).andExpect(status().isNotFound());
         naoRealizar(parada, outro, "Ausente").andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/rotas/{id}/progresso", rotaId).param("usuarioId", outro.toString())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/rotas/{id}/progresso", rotaId).with(como(outro))).andExpect(status().isNotFound());
         assertThat(SERVIDOR.requisicoes()).hasSize((int) antes);
         assertThat(rotaRepository.findById(rotaId).orElseThrow().getStatus()).isEqualTo(StatusRota.PENDENTE);
     }
@@ -327,9 +334,9 @@ class ExecucaoRotaControllerTests {
     @Test
     void deveValidarParametrosECorposObrigatorios() throws Exception {
         UUID id = UUID.randomUUID();
-        mockMvc.perform(get("/api/rotas/{id}/progresso", id)).andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/rotas/{id}/otimizada", id).param("usuarioId", "invalido")).andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/rotas/{id}/iniciar", id).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/rotas/{id}/progresso", "invalido")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/rotas/{id}/otimizada", "invalido")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/rotas/{id}/iniciar", "invalido").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
         mockMvc.perform(patch("/api/paradas/{id}/nao-realizada", id).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usuarioId\":\"" + usuarioId + "\"}")).andExpect(status().isBadRequest());
     }
@@ -382,29 +389,25 @@ class ExecucaoRotaControllerTests {
         UUID rotaId = criarRota(1, true);
         iniciar(rotaId, usuarioId).andExpect(status().isOk());
         mockMvc.perform(post("/api/rotas/{id}/otimizar", rotaId).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"usuarioId\":\"" + usuarioId + "\",\"latitudeOrigem\":-23.5,\"longitudeOrigem\":-46.0}"))
+                        .content("{\"latitudeOrigem\":-23.5,\"longitudeOrigem\":-46.0}"))
                 .andExpect(status().isConflict());
     }
 
     private ResultActions otimizada(UUID rotaId, UUID usuario) throws Exception {
-        return mockMvc.perform(get("/api/rotas/{id}/otimizada", rotaId).param("usuarioId", usuario.toString()));
+        return mockMvc.perform(get("/api/rotas/{id}/otimizada", rotaId).with(como(usuario)));
     }
 
     private ResultActions iniciar(UUID rotaId, UUID usuario) throws Exception {
-        return mockMvc.perform(post("/api/rotas/{id}/iniciar", rotaId).contentType(MediaType.APPLICATION_JSON).content(usuarioJson(usuario)));
+        return mockMvc.perform(post("/api/rotas/{id}/iniciar", rotaId).contentType(MediaType.APPLICATION_JSON).with(como(usuario)));
     }
 
     private ResultActions concluir(UUID paradaId, UUID usuario) throws Exception {
-        return mockMvc.perform(patch("/api/paradas/{id}/concluir", paradaId).contentType(MediaType.APPLICATION_JSON).content(usuarioJson(usuario)));
+        return mockMvc.perform(patch("/api/paradas/{id}/concluir", paradaId).contentType(MediaType.APPLICATION_JSON).with(como(usuario)));
     }
 
     private ResultActions naoRealizar(UUID paradaId, UUID usuario, String motivo) throws Exception {
-        return mockMvc.perform(patch("/api/paradas/{id}/nao-realizada", paradaId).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"usuarioId\":\"" + usuario + "\",\"motivo\":\"" + motivo + "\"}"));
-    }
-
-    private String usuarioJson(UUID usuario) {
-        return "{\"usuarioId\":\"" + usuario + "\"}";
+        return mockMvc.perform(patch("/api/paradas/{id}/nao-realizada", paradaId).with(como(usuario))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"" + motivo + "\"}"));
     }
 
     private UUID primeiraParada(UUID rotaId) {
@@ -419,7 +422,7 @@ class ExecucaoRotaControllerTests {
         UUID rotaId = criarRotaSemAgrupar(quantidade);
         agrupamentoDestinoService.agrupar(rotaId, usuarioId);
         if (otimizar) {
-            otimizacaoRotaService.otimizar(rotaId, new OtimizacaoRotaRequest(usuarioId, -23.5, -46.0));
+            otimizacaoRotaService.otimizar(rotaId, usuarioId, new OtimizacaoRotaRequest( -23.5, -46.0));
         }
         return rotaId;
     }

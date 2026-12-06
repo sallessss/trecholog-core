@@ -1,8 +1,8 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.DadosImportacao;
-import com.trecholog.trecholog_core.dto.LinhaImportacao;
-import com.trecholog.trecholog_core.dto.ProblemaImportacaoResponse;
+import com.trecholog.trecholog_core.dto.importing.DadosImportacao;
+import com.trecholog.trecholog_core.dto.importing.LinhaImportacao;
+import com.trecholog.trecholog_core.dto.importing.ProblemaImportacaoResponse;
 import com.trecholog.trecholog_core.exception.ImportacaoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

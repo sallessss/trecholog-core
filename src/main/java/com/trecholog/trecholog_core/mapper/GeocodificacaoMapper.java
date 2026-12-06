@@ -1,8 +1,8 @@
 package com.trecholog.trecholog_core.mapper;
 
-import com.trecholog.trecholog_core.dto.ConsultaGeocodificacao;
-import com.trecholog.trecholog_core.dto.GeocodificacaoDestinoResponse;
-import com.trecholog.trecholog_core.dto.ResultadoGeocodificacao;
+import com.trecholog.trecholog_core.dto.geocoding.ConsultaGeocodificacao;
+import com.trecholog.trecholog_core.dto.geocoding.GeocodificacaoDestinoResponse;
+import com.trecholog.trecholog_core.dto.geocoding.ResultadoGeocodificacao;
 import com.trecholog.trecholog_core.enums.StatusGeocodificacao;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;
 import com.trecholog.trecholog_core.model.DestinoFisico;

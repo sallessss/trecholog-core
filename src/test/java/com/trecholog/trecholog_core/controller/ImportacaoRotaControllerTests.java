@@ -9,6 +9,9 @@ import com.trecholog.trecholog_core.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.context.WebApplicationContext;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.como;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.mockMvcAutenticado;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -35,6 +38,9 @@ class ImportacaoRotaControllerTests {
     private MockMvc mockMvc;
 
     @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -55,6 +61,7 @@ class ImportacaoRotaControllerTests {
         usuario.setEmail(UUID.randomUUID() + "@example.com");
         usuario.setSenha("hash-apenas-para-teste-de-importacao");
         usuarioId = usuarioRepository.saveAndFlush(usuario).getId();
+        mockMvc = mockMvcAutenticado(context, usuarioId);
     }
 
     @Test
@@ -62,7 +69,7 @@ class ImportacaoRotaControllerTests {
         var arquivo = csv(LINHA_VALIDA,
                 LINHA_VALIDA.replace("BR001", "BR002").replace("AT001,1,8", "AT001,-,-"));
         mockMvc.perform(multipart("/api/rotas/importar").file(arquivo)
-                        .param("usuarioId", usuarioId.toString()).param("nome", "Rota da manhã"))
+                        .with(como(usuarioId)).param("nome", "Rota da manhã"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.quantidadeEncomendas").value(2))
                 .andExpect(jsonPath("$.nome").value("Rota da manhã"))
@@ -85,7 +92,7 @@ class ImportacaoRotaControllerTests {
 
     @Test
     void deveImportarXlsxComValoresNumericosTextuaisEVazios() throws Exception {
-        mockMvc.perform(multipart("/api/rotas/importar").file(xlsx()).param("usuarioId", usuarioId.toString()))
+        mockMvc.perform(multipart("/api/rotas/importar").file(xlsx()).with(como(usuarioId)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.quantidadeEncomendas").value(1));
         var rota = rotaRepository.findAllByUsuarioId(usuarioId).getFirst();
         var encomenda = encomendaRepository.findAllByRotaId(rota.getId()).getFirst();
@@ -100,7 +107,7 @@ class ImportacaoRotaControllerTests {
     void deveImportarCentoEQuatorzeEncomendasSemConsolidarEnderecos() throws Exception {
         String[] linhas = java.util.stream.IntStream.rangeClosed(1, 114)
                 .mapToObj(numero -> LINHA_VALIDA.replace("BR001", "BR" + numero)).toArray(String[]::new);
-        mockMvc.perform(multipart("/api/rotas/importar").file(csv(linhas)).param("usuarioId", usuarioId.toString()))
+        mockMvc.perform(multipart("/api/rotas/importar").file(csv(linhas)).with(como(usuarioId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.quantidadeEncomendas").value(114));
         var rota = rotaRepository.findAllByUsuarioId(usuarioId).getFirst();
@@ -111,7 +118,7 @@ class ImportacaoRotaControllerTests {
     @Test
     void deveRejeitarArquivoInteiroQuandoHouverCodigoDuplicado() throws Exception {
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA, LINHA_VALIDA))
-                        .param("usuarioId", usuarioId.toString()))
+                        .with(como(usuarioId)))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.erros[0].linha").value(3))
                 .andExpect(jsonPath("$.erros[0].campo").value("SPX TN"));
@@ -121,10 +128,10 @@ class ImportacaoRotaControllerTests {
     @Test
     void deveRejeitarImportacaoRepetidaSemDuplicarEncomendas() throws Exception {
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA))
-                        .param("usuarioId", usuarioId.toString()))
+                        .with(como(usuarioId)))
                 .andExpect(status().isCreated());
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA.replace("AT001", " at001 ")))
-                        .param("usuarioId", usuarioId.toString()))
+                        .with(como(usuarioId)))
                 .andExpect(status().isConflict());
         var rotas = rotaRepository.findAllByUsuarioId(usuarioId);
         assertThat(rotas).hasSize(1);
@@ -134,16 +141,16 @@ class ImportacaoRotaControllerTests {
     @Test
     void devePermitirMesmoIdentificadorOriginalParaUsuariosDiferentes() throws Exception {
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA))
-                        .param("usuarioId", usuarioId.toString())).andExpect(status().isCreated());
+                        .with(como(usuarioId))).andExpect(status().isCreated());
         cadastrarUsuario();
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA))
-                        .param("usuarioId", usuarioId.toString())).andExpect(status().isCreated());
+                        .with(como(usuarioId))).andExpect(status().isCreated());
     }
 
     @Test
     void deveImportarCoordenadasInvalidasComAvisoSemPerderEncomenda() throws Exception {
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA.replace("-23.5500000", "NaN")))
-                        .param("usuarioId", usuarioId.toString()))
+                        .with(como(usuarioId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.avisos[0].campo").value("Latitude/Longitude"));
         var rota = rotaRepository.findAllByUsuarioId(usuarioId).getFirst();
@@ -153,19 +160,15 @@ class ImportacaoRotaControllerTests {
     @Test
     void deveRejeitarUsuarioInexistenteSemCriarRota() throws Exception {
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA))
-                        .param("usuarioId", UUID.randomUUID().toString()))
+                        .with(como(UUID.randomUUID())))
                 .andExpect(status().isNotFound());
         assertThat(rotaRepository.findAllByUsuarioId(usuarioId)).isEmpty();
     }
 
     @Test
-    void deveRetornarErroCompreensivelParaParametrosAusentesOuInvalidos() throws Exception {
-        mockMvc.perform(multipart("/api/rotas/importar").param("usuarioId", usuarioId.toString()))
+    void deveRetornarErroCompreensivelParaArquivoAusente() throws Exception {
+        mockMvc.perform(multipart("/api/rotas/importar"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").exists());
-        mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA)).param("usuarioId", "invalido"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").exists());
-        mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA)))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -177,9 +180,9 @@ class ImportacaoRotaControllerTests {
     @Test
     void deveRejeitarCabecalhoInvalidoENomeLongoSemPersistir() throws Exception {
         mockMvc.perform(multipart("/api/rotas/importar").file(texto("rota.csv", "AT ID,SPX TN\nAT001,BR001"))
-                        .param("usuarioId", usuarioId.toString())).andExpect(status().isBadRequest());
+                        .with(como(usuarioId))).andExpect(status().isBadRequest());
         mockMvc.perform(multipart("/api/rotas/importar").file(csv(LINHA_VALIDA))
-                        .param("usuarioId", usuarioId.toString()).param("nome", "a".repeat(256)))
+                        .with(como(usuarioId)).param("nome", "a".repeat(256)))
                 .andExpect(status().isBadRequest());
         assertThat(rotaRepository.findAllByUsuarioId(usuarioId)).isEmpty();
     }

@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.GrupoDestino;
+import com.trecholog.trecholog_core.dto.destination.GrupoDestino;
 import com.trecholog.trecholog_core.model.Encomenda;
 import org.junit.jupiter.api.Test;
 

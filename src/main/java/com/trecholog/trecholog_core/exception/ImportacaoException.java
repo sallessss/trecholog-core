@@ -1,23 +1,17 @@
 package com.trecholog.trecholog_core.exception;
 
-import com.trecholog.trecholog_core.dto.ProblemaImportacaoResponse;
+import com.trecholog.trecholog_core.dto.importing.ProblemaImportacaoResponse;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
-public class ImportacaoException extends RuntimeException {
+public class ImportacaoException extends AplicacaoException {
 
-    private final HttpStatus status;
     private final List<ProblemaImportacaoResponse> problemas;
 
     public ImportacaoException(HttpStatus status, String mensagem, List<ProblemaImportacaoResponse> problemas) {
-        super(mensagem);
-        this.status = status;
+        super(status, mensagem);
         this.problemas = List.copyOf(problemas);
-    }
-
-    public HttpStatus getStatus() {
-        return status;
     }
 
     public List<ProblemaImportacaoResponse> getProblemas() {

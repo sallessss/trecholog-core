@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.controller;
 
-import com.trecholog.trecholog_core.dto.ResultadoGeocodificacao;
+import com.trecholog.trecholog_core.dto.geocoding.ResultadoGeocodificacao;
 import com.trecholog.trecholog_core.enums.StatusGeocodificacao;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;
@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.context.WebApplicationContext;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.como;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.mockMvcAutenticado;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -75,6 +78,9 @@ class OtimizacaoRotaControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private WebApplicationContext context;
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
@@ -103,6 +109,7 @@ class OtimizacaoRotaControllerTests {
         usuario.setEmail(UUID.randomUUID() + "@example.com");
         usuario.setSenha("hash-apenas-para-teste");
         usuarioId = usuarioRepository.saveAndFlush(usuario).getId();
+        mockMvc = mockMvcAutenticado(context, usuarioId);
         doAnswer(invocation -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             var resultado = invocation.callRealMethod();
@@ -293,9 +300,6 @@ class OtimizacaoRotaControllerTests {
             "{\"latitudeOrigem\":null,\"longitudeOrigem\":0}",
             "{\"latitudeOrigem\":\"NaN\",\"longitudeOrigem\":0}"})
     void deveRecusarOrigemOuUsuarioInvalidos(String corpo) throws Exception {
-        if (!corpo.contains("usuarioId")) {
-            corpo = corpo.replaceFirst("\\{", "{\"usuarioId\":\"" + usuarioId + "\",");
-        }
         mockMvc.perform(post("/api/rotas/{id}/otimizar", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isBadRequest());
@@ -307,8 +311,9 @@ class OtimizacaoRotaControllerTests {
     }
 
     private ResultActions solicitar(UUID rotaId, UUID usuario, double latitude, double longitude) throws Exception {
-        String corpo = "{\"usuarioId\":\"" + usuario + "\",\"latitudeOrigem\":" + latitude + ",\"longitudeOrigem\":" + longitude + "}";
-        return mockMvc.perform(post("/api/rotas/{id}/otimizar", rotaId).contentType(MediaType.APPLICATION_JSON).content(corpo));
+        String corpo = "{\"latitudeOrigem\":" + latitude + ",\"longitudeOrigem\":" + longitude + "}";
+        return mockMvc.perform(post("/api/rotas/{id}/otimizar", rotaId).with(como(usuario))
+                .contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
     private Rota criarRota(int quantidade, boolean agrupar) {

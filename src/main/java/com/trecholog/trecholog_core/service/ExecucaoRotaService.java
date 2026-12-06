@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.ProgressoRotaResponse;
+import com.trecholog.trecholog_core.dto.execution.ProgressoRotaResponse;
 import com.trecholog.trecholog_core.enums.StatusDestinoFisico;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.exception.ExecucaoException;

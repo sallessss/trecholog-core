@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.ProblemaImportacaoResponse;
+import com.trecholog.trecholog_core.dto.importing.ProblemaImportacaoResponse;
 import com.trecholog.trecholog_core.exception.ImportacaoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

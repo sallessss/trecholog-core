@@ -1,7 +1,7 @@
 package com.trecholog.trecholog_core.service;
 
 import com.trecholog.trecholog_core.config.OsrmProperties;
-import com.trecholog.trecholog_core.dto.OsrmTableResponse;
+import com.trecholog.trecholog_core.dto.optimization.OsrmTableResponse;
 import com.trecholog.trecholog_core.exception.OsrmException;
 import com.trecholog.trecholog_core.exception.OtimizacaoException;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;

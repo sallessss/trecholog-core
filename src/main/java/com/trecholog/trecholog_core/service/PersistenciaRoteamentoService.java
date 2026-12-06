@@ -1,10 +1,10 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.ConsultaRoteamento;
-import com.trecholog.trecholog_core.dto.PontoRoteamentoSnapshot;
-import com.trecholog.trecholog_core.dto.RotaOtimizadaResponse;
-import com.trecholog.trecholog_core.dto.RoteamentoSnapshot;
-import com.trecholog.trecholog_core.dto.TrajetoRotaResponse;
+import com.trecholog.trecholog_core.dto.routing.ConsultaRoteamento;
+import com.trecholog.trecholog_core.dto.routing.PontoRoteamentoSnapshot;
+import com.trecholog.trecholog_core.dto.routing.RotaOtimizadaResponse;
+import com.trecholog.trecholog_core.dto.routing.RoteamentoSnapshot;
+import com.trecholog.trecholog_core.dto.routing.TrajetoRotaResponse;
 import com.trecholog.trecholog_core.exception.ExecucaoException;
 import com.trecholog.trecholog_core.mapper.ExecucaoMapper;
 import com.trecholog.trecholog_core.mapper.RoteamentoMapper;

@@ -1,7 +1,7 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.LinhaImportacao;
-import com.trecholog.trecholog_core.dto.ProblemaImportacaoResponse;
+import com.trecholog.trecholog_core.dto.importing.LinhaImportacao;
+import com.trecholog.trecholog_core.dto.importing.ProblemaImportacaoResponse;
 import com.trecholog.trecholog_core.exception.ImportacaoException;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;

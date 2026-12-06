@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.context.WebApplicationContext;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.como;
+import static com.trecholog.trecholog_core.support.AutenticacaoFixture.mockMvcAutenticado;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -40,6 +43,9 @@ class AgrupamentoDestinoControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private WebApplicationContext context;
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
@@ -62,6 +68,7 @@ class AgrupamentoDestinoControllerTests {
         usuario.setEmail(UUID.randomUUID() + "@example.com");
         usuario.setSenha("hash-apenas-para-teste");
         usuarioRepository.saveAndFlush(usuario);
+        mockMvc = mockMvcAutenticado(context, usuario.getId());
         rota = new Rota();
         rota.setUsuarioId(usuario.getId());
         rota.setNome("Rota de teste");
@@ -154,12 +161,12 @@ class AgrupamentoDestinoControllerTests {
     void deveConsultarAntesEDepoisDoAgrupamentoComContagemPelosVinculos() throws Exception {
         var primeira = salvar(nova("BR001", "Rua X, 120"));
         salvar(nova("BR002", "Rua X, 120"));
-        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).param("usuarioId", rota.getUsuarioId().toString()))
+        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).with(como(rota.getUsuarioId())))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.quantidadeEncomendasSemDestino").value(2));
         agrupamentoDestinoService.agrupar(rota.getId(), rota.getUsuarioId());
         primeira.setDestinoFisicoId(null);
         encomendaRepository.flush();
-        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).param("usuarioId", rota.getUsuarioId().toString()))
+        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).with(como(rota.getUsuarioId())))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.quantidadeEncomendas").value(2))
                 .andExpect(jsonPath("$.quantidadeEncomendasSemDestino").value(1))
                 .andExpect(jsonPath("$.destinos[0].quantidadeEncomendas").value(1));
@@ -169,9 +176,9 @@ class AgrupamentoDestinoControllerTests {
     void deveRejeitarAgrupamentoEConsultaParaOutroUsuarioOuRotaInexistente() throws Exception {
         salvar(nova("BR001", "Rua X, 120"));
         String outroUsuario = "{\"usuarioId\":\"" + UUID.randomUUID() + "\"}";
-        mockMvc.perform(post("/api/rotas/{id}/agrupar", rota.getId()).contentType(MediaType.APPLICATION_JSON).content(outroUsuario))
+        mockMvc.perform(post("/api/rotas/{id}/agrupar", rota.getId()).contentType(MediaType.APPLICATION_JSON).content(outroUsuario).with(como(UUID.randomUUID())))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).param("usuarioId", UUID.randomUUID().toString()))
+        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()).with(como(UUID.randomUUID())))
                 .andExpect(status().isNotFound());
         mockMvc.perform(post("/api/rotas/{id}/agrupar", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(corpo()))
                 .andExpect(status().isNotFound());
@@ -222,12 +229,9 @@ class AgrupamentoDestinoControllerTests {
 
     @Test
     void deveRetornarErrosDeEntradaSemMensagemDeUpload() throws Exception {
-        mockMvc.perform(post("/api/rotas/{id}/agrupar", rota.getId()).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").value(
-                        "Informe UUIDs válidos para a rota e o usuário. O campo 'usuarioId' é obrigatório."));
-        mockMvc.perform(post("/api/rotas/{id}/agrupar", "invalido").contentType(MediaType.APPLICATION_JSON).content(corpo()))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/rotas/{id}/destinos", rota.getId()))
+        mockMvc.perform(post("/api/rotas/{id}/agrupar", "invalido"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+        mockMvc.perform(get("/api/rotas/{id}/destinos", "invalido"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -247,11 +251,10 @@ class AgrupamentoDestinoControllerTests {
     }
 
     @Test
-    void deveRetornarMensagemDeAgrupamentoParaFormatoHttpInvalido() throws Exception {
-        mockMvc.perform(post("/api/rotas/{id}/agrupar", rota.getId())
-                        .contentType(MediaType.TEXT_PLAIN).content(corpo()))
-                .andExpect(status().isUnsupportedMediaType())
-                .andExpect(jsonPath("$.mensagem").value("Envie o agrupamento em JSON com o campo 'usuarioId'."));
+    void devePermitirAgrupamentoSemCorpoJson() throws Exception {
+        salvar(nova("BR001", "Rua X, 120"));
+        mockMvc.perform(post("/api/rotas/{id}/agrupar", rota.getId()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.quantidadeDestinos").value(1));
     }
 
     private Encomenda salvar(Encomenda encomenda) {

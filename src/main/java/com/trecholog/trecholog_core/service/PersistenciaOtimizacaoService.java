@@ -1,9 +1,9 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.DestinoOtimizacaoSnapshot;
-import com.trecholog.trecholog_core.dto.OtimizacaoRotaResponse;
-import com.trecholog.trecholog_core.dto.OtimizacaoSnapshot;
-import com.trecholog.trecholog_core.dto.ResultadoOtimizacao;
+import com.trecholog.trecholog_core.dto.optimization.DestinoOtimizacaoSnapshot;
+import com.trecholog.trecholog_core.dto.optimization.OtimizacaoRotaResponse;
+import com.trecholog.trecholog_core.dto.optimization.OtimizacaoSnapshot;
+import com.trecholog.trecholog_core.dto.optimization.ResultadoOtimizacao;
 import com.trecholog.trecholog_core.enums.StatusRota;
 import com.trecholog.trecholog_core.exception.OtimizacaoException;
 import com.trecholog.trecholog_core.mapper.OtimizacaoMapper;

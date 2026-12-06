@@ -1,9 +1,9 @@
 package com.trecholog.trecholog_core.service;
 
 import com.trecholog.trecholog_core.config.OsrmProperties;
-import com.trecholog.trecholog_core.dto.OtimizacaoRotaRequest;
-import com.trecholog.trecholog_core.dto.OtimizacaoRotaResponse;
-import com.trecholog.trecholog_core.dto.ResultadoOtimizacao;
+import com.trecholog.trecholog_core.dto.optimization.OtimizacaoRotaRequest;
+import com.trecholog.trecholog_core.dto.optimization.OtimizacaoRotaResponse;
+import com.trecholog.trecholog_core.dto.optimization.ResultadoOtimizacao;
 import com.trecholog.trecholog_core.exception.OtimizacaoException;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +25,10 @@ public class OtimizacaoRotaService {
     private final OsrmProperties properties;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public OtimizacaoRotaResponse otimizar(UUID rotaId, OtimizacaoRotaRequest request) {
+    public OtimizacaoRotaResponse otimizar(UUID rotaId, UUID usuarioId, OtimizacaoRotaRequest request) {
         var origem = CoordenadaGeografica.de(request.latitudeOrigem(), request.longitudeOrigem()).orElseThrow(() ->
                 new OtimizacaoException(HttpStatus.BAD_REQUEST, "Informe latitude entre -90 e 90 e longitude entre -180 e 180."));
-        var snapshot = persistenciaOtimizacaoService.preparar(rotaId, request.usuarioId());
+        var snapshot = persistenciaOtimizacaoService.preparar(rotaId, usuarioId);
 
         if (snapshot.destinos().size() > properties.maxDestinos()) {
             throw new OtimizacaoException(HttpStatus.UNPROCESSABLE_CONTENT, "A rota excede o limite configurado de " + properties.maxDestinos() + " destinos por otimização.");
@@ -46,6 +46,6 @@ public class OtimizacaoRotaService {
             throw new OtimizacaoException(HttpStatus.BAD_GATEWAY, "A matriz do OSRM contém custos inválidos para o cálculo.");
         }
 
-        return persistenciaOtimizacaoService.persistir(request.usuarioId(), snapshot, origem, resultado, matriz, properties.provedor(), properties.perfil());
+        return persistenciaOtimizacaoService.persistir(usuarioId, snapshot, origem, resultado, matriz, properties.provedor(), properties.perfil());
     }
 }

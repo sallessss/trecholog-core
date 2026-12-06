@@ -1,6 +1,6 @@
 package com.trecholog.trecholog_core.service;
 
-import com.trecholog.trecholog_core.dto.RotaOtimizadaResponse;
+import com.trecholog.trecholog_core.dto.routing.RotaOtimizadaResponse;
 import com.trecholog.trecholog_core.exception.OsrmException;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;
 import lombok.RequiredArgsConstructor;

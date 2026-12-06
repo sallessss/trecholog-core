@@ -1,7 +1,7 @@
 package com.trecholog.trecholog_core.mapper;
 
-import com.trecholog.trecholog_core.dto.DestinoFisicoResponse;
-import com.trecholog.trecholog_core.dto.EncomendaDestinoResponse;
+import com.trecholog.trecholog_core.dto.destination.DestinoFisicoResponse;
+import com.trecholog.trecholog_core.dto.destination.EncomendaDestinoResponse;
 import com.trecholog.trecholog_core.model.DestinoFisico;
 import com.trecholog.trecholog_core.model.Encomenda;
 

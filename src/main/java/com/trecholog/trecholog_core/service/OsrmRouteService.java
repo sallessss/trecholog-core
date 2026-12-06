@@ -1,9 +1,9 @@
 package com.trecholog.trecholog_core.service;
 
 import com.trecholog.trecholog_core.config.OsrmProperties;
-import com.trecholog.trecholog_core.dto.GeometriaTrajetoResponse;
-import com.trecholog.trecholog_core.dto.OsrmRouteResponse;
-import com.trecholog.trecholog_core.dto.TrajetoRotaResponse;
+import com.trecholog.trecholog_core.dto.routing.GeometriaTrajetoResponse;
+import com.trecholog.trecholog_core.dto.routing.OsrmRouteResponse;
+import com.trecholog.trecholog_core.dto.routing.TrajetoRotaResponse;
 import com.trecholog.trecholog_core.exception.OsrmException;
 import com.trecholog.trecholog_core.model.CoordenadaGeografica;
 import lombok.RequiredArgsConstructor;

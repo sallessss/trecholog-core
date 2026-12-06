@@ -12,7 +12,8 @@ import java.util.UUID;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
-    Optional<Usuario> findByEmailIgnoreCase(String email);
+    @Query("select u from Usuario u where lower(u.email) = lower(:email)")
+    Optional<Usuario> findByEmailIgnoreCase(@Param("email") String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")
