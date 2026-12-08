@@ -97,7 +97,11 @@ O agrupamento distingue números e complementos relevantes. Stop e Sequence não
 
 A geocodificação prioriza coordenadas originais válidas. Destinos sem coordenadas válidas impedem a otimização; não são descartados nem omitidos silenciosamente.
 
-A otimização usa OSRM Table, Nearest Neighbor e 2-opt com custos direcionais. Parte da origem GPS e termina na última parada, sem retorno obrigatório à origem. Não garante ótimo matemático nem considera trânsito em tempo real. Rua, proximidade e número auxiliam nos desempates; o tempo pelas vias é o critério principal.
+A otimização prioriza concluir as entregas da mesma rua em sequência. Identifica a rua pelo logradouro normalizado, cidade e estado; sem cidade, utiliza o bairro como referência. Destinos sem identificação suficiente permanecem independentes. Cada imóvel continua sendo uma parada individual, com seus complementos e encomendas preservados.
+
+O OSRM Table fornece custos direcionais de tempo e distância. O Nearest Neighbor conclui a rua atual antes de selecionar outra. A melhoria com 2-opt e realocação de blocos reduz o tempo sem separar as visitas da mesma rua. A numeração auxilia nos desempates, sem impor ordem crescente ou decrescente. A sequência original permanece como referência de comparação; só uma versão com continuidade das ruas pode ser escolhida como alternativa.
+
+Parte da origem GPS e termina na última parada, sem retorno obrigatório à origem. Essa preferência pode aumentar o tempo estimado em relação a uma sequência com retornos. Não garante ótimo matemático nem considera trânsito em tempo real. A continuidade é das visitas aos destinos: sentidos de circulação e acessos ainda podem exigir atravessar uma via novamente. Rotas já otimizadas só recebem a nova sequência quando o usuário solicita nova otimização de uma rota pendente.
 
 O OSRM Route fornece o trajeto em GeoJSON MultiLineString. Consultas grandes são divididas em blocos, sem inventar ligações em linha reta entre eles. As estimativas desse trajeto são apresentadas separadamente das estimativas da otimização.
 

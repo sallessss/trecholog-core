@@ -118,8 +118,8 @@ public class PersistenciaOtimizacaoService {
         var pontos = destinos.stream().map(destino -> new DestinoOtimizacaoSnapshot(destino.getId(), destino.getVersao(),
                 destino.getLogradouro(), destino.getNumero(), destino.getOrdemOriginal(),
                 CoordenadaGeografica.de(destino.getLatitude(), destino.getLongitude()).orElseThrow(() ->
-                        new OtimizacaoException(HttpStatus.UNPROCESSABLE_CONTENT,
-                                "O destino " + destino.getId() + " está sem coordenadas válidas. Conclua a geocodificação ou correção.")))).toList();
+                        new OtimizacaoException(HttpStatus.UNPROCESSABLE_CONTENT, "O destino " + destino.getId() + " está sem coordenadas válidas. Conclua a geocodificação ou correção.")),
+                destino.getBairro(), destino.getCidade(), destino.getEstado())).toList();
         return new OtimizacaoSnapshot(rota.getId(), rota.getVersao(), pontos);
     }
 

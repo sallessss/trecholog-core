@@ -19,6 +19,109 @@ class AlgoritmoOtimizacaoServiceTests {
     private final AlgoritmoOtimizacaoService service = new AlgoritmoOtimizacaoService();
 
     @Test
+    void deveConcluirRuaAntesDeSairMesmoQuandoOriginalFragmentadaForMaisRapida() {
+        var destinos = List.of(destino(1, "rua x", "Centro", "Cidade"),
+                destino(2, "rua y", "Centro", "Cidade"), destino(3, "rua x", "Centro", "Cidade"));
+        var resultado = service.calcular(destinos, matrizComAtalho(), 100);
+        assertThat(resultado.sequencia()).containsExactly(1, 3, 2);
+        assertThat(resultado.duracaoSegundos()).isEqualTo(21);
+        assertThat(resultado.duracaoOriginalSegundos()).isEqualTo(3);
+        assertThat(destinos).hasSize(3);
+    }
+
+    @Test
+    void deveReconhecerRuaComDiferencasTextuaisNaMesmaCidadeMesmoEntreBairros() {
+        var destinos = List.of(destino(1, " Rua São João ", "Centro", "Cidade"),
+                destino(2, "rua y", "Centro", "Cidade"), destino(3, "RUA SAO  JOAO", "Outro bairro", "CIDADE"));
+        assertThat(service.calcular(destinos, matrizComAtalho(), 100).sequencia()).containsExactly(1, 3, 2);
+    }
+
+    @Test
+    void naoDeveTratarRuasHomonimasEmCidadesDiferentesComoUmaRua() {
+        var destinos = List.of(destino(1, "rua x", "Centro", "Cidade A"),
+                destino(2, "rua y", "Centro", "Cidade A"), destino(3, "rua x", "Centro", "Cidade B"));
+        assertThat(service.calcular(destinos, matrizComAtalho(), 100).sequencia()).containsExactly(1, 2, 3);
+    }
+
+    @Test
+    void deveUsarBairroQuandoCidadeAusenteESemIdentificacaoManterDestinosIndependentes() {
+        var mesmaRua = List.of(destino(1, "rua x", "Centro", null),
+                destino(2, "rua y", "Centro", null), destino(3, "rua x", "Centro", null));
+        assertThat(service.calcular(mesmaRua, matrizComAtalho(), 100).sequencia()).containsExactly(1, 3, 2);
+        var outroBairro = List.of(mesmaRua.get(0), mesmaRua.get(1), destino(3, "rua x", "Outro bairro", null));
+        assertThat(service.calcular(outroBairro, matrizComAtalho(), 100).sequencia()).containsExactly(1, 2, 3);
+        var semLocalidade = List.of(destino(1, "rua x", null, null),
+                destino(2, "rua y", null, null), destino(3, "rua x", null, null));
+        assertThat(service.calcular(semLocalidade, matrizComAtalho(), 100).sequencia()).containsExactly(1, 2, 3);
+        var semRua = List.of(destino(1, null, "Centro", "Cidade"),
+                destino(2, "rua y", "Centro", "Cidade"), destino(3, " ", "Centro", "Cidade"));
+        assertThat(service.calcular(semRua, matrizComAtalho(), 100).sequencia()).containsExactly(1, 2, 3);
+    }
+
+    @Test
+    void deveManterBlocosDeRuasECustosDirecionaisAposReversoesERealocacoes() {
+        Random random = new Random(81732);
+        for (int amostra = 0; amostra < 60; amostra++) {
+            int quantidade = 3 + random.nextInt(7);
+            var destinos = new ArrayList<DestinoOtimizacaoSnapshot>();
+            double[][] tempos = new double[quantidade + 1][quantidade + 1];
+            for (int i = 0; i <= quantidade; i++) {
+                if (i > 0) destinos.add(destino(i, "rua " + (i % 3), "Centro", "Cidade"));
+                for (int j = 0; j <= quantidade; j++) tempos[i][j] = i == j ? 0 : 1 + random.nextInt(500);
+            }
+            var matriz = new MatrizDeslocamento(tempos, tempos);
+            var resultado = service.calcular(destinos, matriz, 100);
+            var sequencia = resultado.sequencia();
+            assertThat(sequencia).hasSize(quantidade).doesNotHaveDuplicates().doesNotContain(0);
+            assertThat(semRetornos(sequencia, destinos)).isTrue();
+            assertThat(resultado.duracaoSegundos()).isCloseTo(custo(sequencia, matriz), within(0.000001));
+            if (resultado.limiteIteracoesAtingido()) continue;
+            for (int i = 0; i < quantidade; i++) {
+                for (int j = i; j < quantidade; j++) {
+                    var reversao = new ArrayList<>(sequencia);
+                    java.util.Collections.reverse(reversao.subList(i, j + 1));
+                    if (semRetornos(reversao, destinos)) assertThat(custo(reversao, matriz)).isGreaterThanOrEqualTo(resultado.duracaoSegundos() - 0.000001);
+                    if ((i > 0 && rua(sequencia.get(i - 1), destinos).equals(rua(sequencia.get(i), destinos)))
+                            || (j + 1 < quantidade && rua(sequencia.get(j), destinos).equals(rua(sequencia.get(j + 1), destinos)))) continue;
+                    for (int posicao = 0; posicao <= quantidade; posicao++) {
+                        if (posicao >= i && posicao <= j + 1) continue;
+                        var alternativa = new ArrayList<>(sequencia);
+                        var bloco = new ArrayList<>(alternativa.subList(i, j + 1));
+                        alternativa.subList(i, j + 1).clear();
+                        alternativa.addAll(posicao > j ? posicao - bloco.size() : posicao, bloco);
+                        if (semRetornos(alternativa, destinos)) assertThat(custo(alternativa, matriz)).isGreaterThanOrEqualTo(resultado.duracaoSegundos() - 0.000001);
+                    }
+                }
+            }
+        }
+    }
+
+    private DestinoOtimizacaoSnapshot destino(int indice, String rua, String bairro, String cidade) {
+        return new DestinoOtimizacaoSnapshot(new UUID(0, indice), 0, rua, Integer.toString(indice), indice,
+                new CoordenadaGeografica(-8.235, -34.982), bairro, cidade, "PE");
+    }
+
+    private MatrizDeslocamento matrizComAtalho() {
+        double[][] tempos = {{0, 1, 100, 100}, {100, 0, 1, 10}, {100, 100, 0, 1}, {100, 100, 10, 0}};
+        return new MatrizDeslocamento(tempos, tempos);
+    }
+
+    private String rua(int indice, List<DestinoOtimizacaoSnapshot> destinos) {
+        return destinos.get(indice - 1).logradouro();
+    }
+
+    private boolean semRetornos(List<Integer> sequencia, List<DestinoOtimizacaoSnapshot> destinos) {
+        var visitadas = new java.util.HashSet<String>();
+        String anterior = null;
+        for (int indice : sequencia) {
+            String atual = rua(indice, destinos);
+            if (!atual.equals(anterior) && !visitadas.add(atual)) return false;
+            anterior = atual;
+        }
+        return true;
+    }
+
+    @Test
     void deveMelhorarNearestNeighborComDoisOptSemRetornarAOrigem() {
         double[][] tempos = {{0, 1, 2, 3}, {90, 0, 1, 2}, {90, 50, 0, 100}, {90, 50, 1, 0}};
         var resultado = service.calcular(destinos(3, true), new MatrizDeslocamento(tempos, tempos), 100);
@@ -69,7 +172,7 @@ class AlgoritmoOtimizacaoServiceTests {
     void naoDeveInventarComparacaoQuandoOrdensOriginaisForemIguais() {
         var destinos = new ArrayList<>(destinos(2, true));
         var segundo = destinos.get(1);
-        destinos.set(1, new DestinoOtimizacaoSnapshot(segundo.id(), 0, segundo.logradouro(), segundo.numero(), 1, segundo.coordenada()));
+        destinos.set(1, new DestinoOtimizacaoSnapshot(segundo.id(), 0, segundo.logradouro(), segundo.numero(), 1, segundo.coordenada(), "Centro", "Cidade", "UF"));
         double[][] tempos = {{0, 1, 2}, {1, 0, 1}, {2, 1, 0}};
 
         assertThat(service.calcular(destinos, new MatrizDeslocamento(tempos, tempos), 100).duracaoOriginalSegundos()).isNull();
@@ -78,9 +181,9 @@ class AlgoritmoOtimizacaoServiceTests {
     @Test
     void devePreferirContinuidadeDaRuaEmEmpateDeTempoSemUnirParadas() {
         var destinos = List.of(
-                new DestinoOtimizacaoSnapshot(new UUID(0, 1), 0, "rua x", "1", null, new CoordenadaGeografica(0, 1)),
-                new DestinoOtimizacaoSnapshot(new UUID(0, 2), 0, "rua y", "2", null, new CoordenadaGeografica(0, 2)),
-                new DestinoOtimizacaoSnapshot(new UUID(0, 3), 0, "rua x", "127", null, new CoordenadaGeografica(0, 3)));
+                new DestinoOtimizacaoSnapshot(new UUID(0, 1), 0, "rua x", "1", null, new CoordenadaGeografica(0, 1), "Centro", "Cidade", "UF"),
+                new DestinoOtimizacaoSnapshot(new UUID(0, 2), 0, "rua y", "2", null, new CoordenadaGeografica(0, 2), "Centro", "Cidade", "UF"),
+                new DestinoOtimizacaoSnapshot(new UUID(0, 3), 0, "rua x", "127", null, new CoordenadaGeografica(0, 3), "Centro", "Cidade", "UF"));
         double[][] tempos = {{0, 1, 5, 5}, {10, 0, 10, 10}, {10, 10, 0, 10}, {10, 10, 10, 0}};
 
         assertThat(service.calcular(destinos, new MatrizDeslocamento(tempos, tempos), 100).sequencia()).containsExactly(1, 3, 2);
@@ -90,9 +193,9 @@ class AlgoritmoOtimizacaoServiceTests {
     void deveUsarNumeroComoDesempateSemSubstituirTempoPelasVias() {
         var ponto = new CoordenadaGeografica(-23.55, -46.63);
         var destinos = List.of(
-                new DestinoOtimizacaoSnapshot(new UUID(0, 1), 0, "rua x", "1", null, ponto),
-                new DestinoOtimizacaoSnapshot(new UUID(0, 2), 0, "rua x", "128", null, ponto),
-                new DestinoOtimizacaoSnapshot(new UUID(0, 3), 0, "rua x", "2", null, ponto));
+                new DestinoOtimizacaoSnapshot(new UUID(0, 1), 0, "rua x", "1", null, ponto, "Centro", "Cidade", "UF"),
+                new DestinoOtimizacaoSnapshot(new UUID(0, 2), 0, "rua x", "128", null, ponto, "Centro", "Cidade", "UF"),
+                new DestinoOtimizacaoSnapshot(new UUID(0, 3), 0, "rua x", "2", null, ponto, "Centro", "Cidade", "UF"));
         double[][] tempos = {{0, 1, 5, 5}, {10, 0, 10, 10}, {10, 10, 0, 10}, {10, 10, 10, 0}};
 
         assertThat(service.calcular(destinos, new MatrizDeslocamento(tempos, tempos), 100).sequencia()).containsExactly(1, 3, 2);
@@ -141,7 +244,7 @@ class AlgoritmoOtimizacaoServiceTests {
         List<DestinoOtimizacaoSnapshot> destinos = new ArrayList<>();
         for (int indice = 1; indice <= quantidade; indice++) {
             destinos.add(new DestinoOtimizacaoSnapshot(new UUID(0, indice), 0, "rua x", Integer.toString(indice),
-                    ordemOriginal ? indice : null, new CoordenadaGeografica(-23.55, -46.63)));
+                    ordemOriginal ? indice : null, new CoordenadaGeografica(-23.55, -46.63), "Centro", "Cidade", "UF"));
         }
         return destinos;
     }
