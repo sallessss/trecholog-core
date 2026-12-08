@@ -6,6 +6,8 @@ import com.trecholog.trecholog_core.exception.AplicacaoException;
 import com.trecholog.trecholog_core.mapper.RotaMapper;
 import com.trecholog.trecholog_core.repository.EncomendaRepository;
 import com.trecholog.trecholog_core.repository.RotaRepository;
+import com.trecholog.trecholog_core.repository.DestinoFisicoRepository;
+import com.trecholog.trecholog_core.enums.StatusRota;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -20,6 +22,20 @@ public class RotaService {
 
     private final RotaRepository rotaRepository;
     private final EncomendaRepository encomendaRepository;
+    private final DestinoFisicoRepository destinoFisicoRepository;
+
+    @Transactional
+    public void excluir(UUID id, UUID usuarioId) {
+        var rota = rotaRepository.buscarParaExclusao(id, usuarioId)
+                .orElseThrow(() -> new AplicacaoException(HttpStatus.NOT_FOUND, "Rota não encontrada para o usuário autenticado."));
+
+        if (rota.getStatus() == StatusRota.EM_ANDAMENTO) {
+            throw new AplicacaoException(HttpStatus.CONFLICT, "Uma rota em andamento não pode ser excluída.");
+        }
+        encomendaRepository.excluirPorRotaId(id);
+        destinoFisicoRepository.excluirPorRotaId(id);
+        rotaRepository.delete(rota);
+    }
 
     @Transactional(readOnly = true)
     public PaginaRotasResponse listar(UUID usuarioId, int pagina, int tamanho) {

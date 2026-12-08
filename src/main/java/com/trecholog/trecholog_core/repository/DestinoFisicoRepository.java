@@ -16,6 +16,10 @@ public interface DestinoFisicoRepository extends JpaRepository<DestinoFisico, UU
 
     List<DestinoFisico> findAllByRotaId(UUID rotaId);
 
+    @Modifying
+    @Query("delete from DestinoFisico d where d.rotaId = :rotaId")
+    void excluirPorRotaId(@Param("rotaId") UUID rotaId);
+
     @Query("select d.rotaId from DestinoFisico d where d.id = :id")
     Optional<UUID> buscarRotaId(@Param("id") UUID id);
 

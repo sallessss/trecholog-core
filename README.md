@@ -40,7 +40,9 @@ Com o Docker Desktop iniciado e usando containers Linux, execute na raiz do proj
 docker compose up --build -d --wait
 ~~~
 
-O Dockerfile compila com Java 21 e o Maven Wrapper do projeto. A imagem final executa como usuário sem privilégios. O Compose inicia PostgreSQL 18, aguarda o banco ficar disponível e inicia a aplicação; o Flyway aplica as migrations automaticamente. Não é necessário instalar Java, Maven ou PostgreSQL no computador para essa opção.
+O Dockerfile compila com Java 21 e o Maven Wrapper do projeto. A imagem final executa como usuário sem privilégios. O Compose inicia PostgreSQL 18, aguarda o banco ficar disponível, inicia o backend e depois o frontend; o Flyway aplica as migrations automaticamente. Não é necessário instalar Java, Maven, Node.js ou PostgreSQL no computador para essa opção.
+
+O repositório do frontend deve estar disponível em `trecholog-frontend/`, com seu Dockerfile e configuração Nginx. Essa pasta é um repositório separado e permanece ignorada pelo Git do backend. O frontend é compilado com Node.js e servido pelo Nginx em http://localhost:3000. As chamadas `/api` são encaminhadas ao backend pela rede interna, mantendo sessão e CSRF na mesma origem. Use `FRONTEND_PORT` para alterar a porta da interface.
 
 A API fica em http://localhost:8080 e o Swagger em http://localhost:8080/swagger-ui/index.html. O banco fica acessível apenas na rede interna do Compose e possui um volume persistente. Essa execução cria um banco separado do PostgreSQL instalado no computador. Pare a aplicação no IntelliJ antes de usar a mesma porta, ou altere APP_PORT.
 
@@ -76,6 +78,10 @@ O navegador administra o cookie de sessão após o login; não é necessário co
 Para outros clientes HTTP, preserve os cookies recebidos e envie o token retornado pela operação CSRF no cabeçalho indicado por headerName. Login e logout removem o token anterior do navegador: obtenha outro token antes do próximo comando. Basic Auth e tokens JWT não são utilizados.
 
 As rotas podem ser listadas com paginação: pagina inicia em zero e tamanho aceita de 1 a 100. O detalhe da rota inclui as encomendas originais; os destinos agrupados possuem uma consulta própria. Os contratos completos estão no Swagger.
+
+Uma rota pendente pode ser otimizada novamente com outra origem GPS, preservando os dados originais das encomendas. O frontend permite corrigir a origem pelo mapa ou por coordenadas antes de recalcular. O novo ponto só é persistido se a otimização for concluída com sucesso.
+
+`DELETE /api/rotas/{id}` exclui definitivamente uma rota da conta autenticada junto com encomendas e destinos, em uma transação. Exige sessão e CSRF; retorna 204 no sucesso, 404 para rota ausente ou de outra conta e 409 para rota em andamento. O frontend exige confirmação antes de enviar a exclusão.
 
 ## Arquivos e regras de processamento
 

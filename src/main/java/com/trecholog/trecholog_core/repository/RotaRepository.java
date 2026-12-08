@@ -23,6 +23,10 @@ public interface RotaRepository extends JpaRepository<Rota, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Rota r where r.id = :id and r.usuarioId = :usuarioId")
+    Optional<Rota> buscarParaExclusao(@Param("id") UUID id, @Param("usuarioId") UUID usuarioId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Rota r where r.id = :id and r.usuarioId = :usuarioId")
     Optional<Rota> buscarParaAgrupamento(@Param("id") UUID id, @Param("usuarioId") UUID usuarioId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

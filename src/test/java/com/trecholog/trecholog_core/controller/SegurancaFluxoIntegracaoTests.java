@@ -42,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -88,6 +89,72 @@ class SegurancaFluxoIntegracaoTests {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private final List<UUID> usuariosCriados = new ArrayList<>();
+
+    @Test
+    void deveExcluirRotaComEncomendasEDestinosESemAfetarOutraConta() throws Exception {
+        Cliente dono = entrar(cadastrar());
+        Cliente outro = entrar(cadastrar());
+        UUID id = importar(dono, null);
+        UUID outraRota = importar(outro, null);
+        enviar(dono, post("/api/rotas/{id}/agrupar", id)).andExpect(status().isOk());
+        assertThat(destinoFisicoRepository.findAllByRotaId(id)).isNotEmpty();
+        enviar(outro, delete("/api/rotas/{id}", id)).andExpect(status().isNotFound());
+        assertThat(encomendaRepository.findAllByRotaId(id)).hasSize(3);
+        enviar(dono, delete("/api/rotas/{id}", id)).andExpect(status().isNoContent()).andExpect(content().string(""));
+        assertThat(rotaRepository.existsById(id)).isFalse();
+        assertThat(encomendaRepository.findAllByRotaId(id)).isEmpty();
+        assertThat(destinoFisicoRepository.findAllByRotaId(id)).isEmpty();
+        assertThat(rotaRepository.existsById(outraRota)).isTrue();
+        assertThat(encomendaRepository.findAllByRotaId(outraRota)).hasSize(3);
+        enviar(dono, delete("/api/rotas/{id}", id)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deveProtegerExclusaoComCsrfESessao() throws Exception {
+        Cliente dono = entrar(cadastrar());
+        UUID id = importar(dono, null);
+        mockMvc.perform(delete("/api/rotas/{id}", id).session(dono.sessao())).andExpect(status().isForbidden());
+        enviar(csrf(null), delete("/api/rotas/{id}", id)).andExpect(status().isUnauthorized());
+        assertThat(rotaRepository.existsById(id)).isTrue();
+    }
+
+    @Test
+    void deveRecusarExclusaoEmAndamentoEPermitirAposConclusao() throws Exception {
+        Cliente dono = entrar(cadastrar());
+        UUID id = importar(dono, null);
+        var rota = rotaRepository.findById(id).orElseThrow();
+        rota.setStatus(com.trecholog.trecholog_core.enums.StatusRota.EM_ANDAMENTO);
+        rotaRepository.saveAndFlush(rota);
+        enviar(dono, delete("/api/rotas/{id}", id)).andExpect(status().isConflict());
+        assertThat(encomendaRepository.findAllByRotaId(id)).hasSize(3);
+        rota = rotaRepository.findById(id).orElseThrow();
+        rota.setStatus(com.trecholog.trecholog_core.enums.StatusRota.CONCLUIDA);
+        rotaRepository.saveAndFlush(rota);
+        enviar(dono, delete("/api/rotas/{id}", id)).andExpect(status().isNoContent());
+        assertThat(rotaRepository.existsById(id)).isFalse();
+    }
+
+    @Test
+    void deveReotimizarComOutraOrigemSemAlterarEncomendasOriginais() throws Exception {
+        Cliente dono = entrar(cadastrar());
+        UUID id = importar(dono, null);
+        enviar(dono, post("/api/rotas/{id}/agrupar", id)).andExpect(status().isOk());
+        enviar(dono, post("/api/rotas/{id}/geocodificar", id)).andExpect(status().isOk());
+        enviar(dono, post("/api/rotas/{id}/otimizar", id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitudeOrigem\":-23.54,\"longitudeOrigem\":-46.60}")).andExpect(status().isOk());
+        enviar(dono, get("/api/rotas/{id}/otimizada", id)).andExpect(status().isOk());
+        enviar(dono, post("/api/rotas/{id}/otimizar", id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitudeOrigem\":-23.56,\"longitudeOrigem\":-46.64}")).andExpect(status().isOk());
+        var rota = rotaRepository.findById(id).orElseThrow();
+        assertThat(rota.getLatitudeOrigem()).isEqualTo(-23.56);
+        assertThat(rota.getLongitudeOrigem()).isEqualTo(-46.64);
+        assertThat(rota.getTrajetoRoteado()).isNull();
+        assertThat(encomendaRepository.findAllByRotaId(id)).hasSize(3)
+                .anySatisfy(e -> {
+                    assertThat(e.getStopOriginal()).isEqualTo("8");
+                    assertThat(e.getLatitudeOriginal()).isEqualTo("-23.55");
+                });
+    }
 
     @BeforeEach
     void preparar() {

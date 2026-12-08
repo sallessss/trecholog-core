@@ -12,6 +12,10 @@ import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,6 +29,16 @@ import java.util.UUID;
 public class RotaController {
 
     private final RotaService rotaService;
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Exclui uma rota da conta autenticada e suas encomendas e paradas", description = "Exclusão definitiva e atômica. Rotas em andamento não podem ser excluídas.")
+    @ApiResponse(responseCode = "204", description = "Rota e registros vinculados excluídos")
+    @ApiResponse(responseCode = "404", description = "Rota não encontrada para a conta autenticada")
+    @ApiResponse(responseCode = "409", description = "Rota em andamento")
+    public void excluir(@PathVariable UUID id, @Parameter(hidden = true) @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        rotaService.excluir(id, usuario.getId());
+    }
 
     @GetMapping
     @Operation(summary = "Lista somente as rotas da conta autenticada")
